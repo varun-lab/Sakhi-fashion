@@ -191,3 +191,37 @@ renderOrders();
 document.getElementById('adminProducts').innerHTML=products.map(p=>`<tr><td>${p.image_url?`<img class="thumb" src="${esc(p.image_url)}">`:'🛍️'}<br>${esc(p.name)}<br><span class="muted">${esc(p.category)}</span></td><td>₹${p.price}</td><td>${p.stock}</td><td><div class="actions"><button class="btn small alt" onclick="editProduct('${p.id}')">Edit</button><button class="btn small danger" onclick="deleteProduct('${p.id}')">Delete</button></div></td></tr>`).join('')||'<tr><td colspan="4">अभी कोई प्रोडक्ट नहीं है।</td></tr>';
 }catch(e){showError(e)}
 }
+  function esc(s){
+return String(s??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;',
+'<':'&lt;',
+'>':'&gt;',
+'"':'&quot;',
+"'":'&#39;'
+}[c]))
+}
+
+document.getElementById('pCategory').innerHTML=
+categoryNames.map(n=>`<option>${n}</option>`).join('');
+
+db.auth.getSession().then(async({data})=>{
+if(data.session){
+const {data:a}=await db.from('admin_users')
+.select('user_id')
+.eq('user_id',data.session.user.id)
+.maybeSingle();
+
+if(a){
+adminSession=true;
+await renderAdmin()
+}
+}
+});
+
+loadStore();
+updateCart();
+showView('store');
+
+</script>
+</body>
+</html>
