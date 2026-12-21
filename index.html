@@ -39,3 +39,155 @@ footer{padding:25px 4%;background:#351326;color:#f4dce7;margin-top:25px;font-siz
 <div class="admin-grid"><section class="panel"><h3 id="formTitle">＋ नया प्रोडक्ट जोड़ें</h3><input type="hidden" id="editId"><div class="field"><label>प्रोडक्ट का नाम *</label><input id="pName" placeholder="जैसे प्रिंटेड साड़ी"></div><div class="field"><label>कैटेगरी *</label><select id="pCategory"><option>साड़ी</option><option>सलवार सूट</option><option>अंडरगारमेंट्स</option></select></div><div class="field"><label>कीमत (₹) *</label><input id="pPrice" type="number" min="1" placeholder="699"></div><div class="field"><label>स्टॉक की मात्रा *</label><input id="pStock" type="number" min="0" placeholder="5"></div><div class="field"><label>साइज / विवरण</label><input id="pDesc" placeholder="जैसे Free size, cotton"></div><div class="field"><label>प्रोडक्ट फोटो</label><input id="pImage" type="url" placeholder="https://... image URL (optional)"><div class="muted">प्रोडक्ट फोटो का सार्वजनिक image URL डालें।</div></div><div class="row"><button class="btn" onclick="saveProduct()">Save Product</button><button class="btn alt" onclick="resetForm()">Clear</button></div></section>
 <section class="panel"><h3>📦 आपके प्रोडक्ट</h3><div style="overflow-x:auto"><table><thead><tr><th>फोटो / नाम</th><th>कीमत</th><th>स्टॉक</th><th>एक्शन</th></tr></thead><tbody id="adminProducts"></tbody></table></div><div class="notice">प्रोडक्ट हटाने या कीमत बदलने पर Customer Store की सूची भी अपडेट होगी। यह डेमो उसी ब्राउज़र में डेटा सेव करता है।</div></section></div>
 </div></main>
+  <div class="cart"><div><b id="cartLabel">कार्ट: 0 आइटम</b><div class="muted" id="cartAmount">कुल ₹0</div></div><button class="btn" onclick="checkout()">ऑर्डर करें</button></div>
+<footer>SAKHI FASHION • Premium Fashion Store<br>साड़ी • सलवार सूट • महिलाओं के इनरवियर</footer>
+<div class="modal" id="orderModal"><div class="dialog"><button class="close" onclick="closeOrder()">×</button><h2>ऑर्डर जानकारी</h2><p class="muted" id="orderSummary"></p><label>नाम</label><input id="custName" placeholder="पूरा नाम"><label>मोबाइल</label><input id="custPhone" inputmode="numeric" placeholder="10 अंकों का नंबर"><label>पता और पिनकोड</label><textarea id="custAddress" rows="3" placeholder="पूरा पता, शहर और 6 अंकों का PIN code"></textarea><label>डिलीवरी क्षेत्र</label><select id="custArea" onchange="updateCheckoutTotal()"><option value="local">Bilaspur Local – ₹30</option><option value="national">Bilaspur के बाहर – ₹99 Flat</option></select><label>पेमेंट</label><select id="custPayment"><option value="COD">Cash on Delivery (COD)</option><option value="Online">Online Payment</option></select><div class="notice" id="checkoutTotal"></div><button class="btn" style="width:100%" onclick="sendOrder()">ऑर्डर करें और WhatsApp भेजें</button></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://pmfegvucincdxazpvten.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_Pu-s6rNYsUJAapMb5b22tw_qgTpgX50';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const LOCAL_SHIPPING=30,NATIONAL_SHIPPING=99,WA_NUMBER='918518860814';
+let products=[],orders=[],cart={},categories=[],currentFilter='all',adminSession=false;
+const categoryNames=['साड़ी','सलवार सूट','अंडरगारमेंट्स'];
+
+function categoryOf(p){return p.categories?.name||p.category_name||'अन्य'}
+function showError(e){console.error(e);alert('समस्या: '+(e?.message||e?.error_description||'कृपया इंटरनेट और Supabase setup जाँचें।'))}
+
+async function loadStore(){
+try{
+const [pr,cr]=await Promise.all([
+db.from('products').select('id,name,price,stock,description,image_url,categories(name)').eq('is_active',true).order('created_at',{ascending:false}),
+db.from('categories').select('id,name,slug').eq('is_active',true).order('sort_order')
+]);
+if(pr.error)throw pr.error;if(cr.error)throw cr.error;
+products=(pr.data||[]).map(p=>({...p,category:categoryOf(p),desc:p.description,image:p.image_url,emoji:'🛍️'}));
+categories=cr.data||[];renderStore(currentFilter);updateCart();
+}catch(e){showError(e)}
+}
+
+function showView(v){
+document.getElementById('storeView').classList.toggle('hidden',v!=='store');
+document.getElementById('adminView').classList.toggle('hidden',v!=='admin');
+document.getElementById('storeTab').classList.toggle('active',v==='store');
+document.getElementById('adminTab').classList.toggle('active',v==='admin');
+if(v==='admin')renderAdmin();else renderStore(currentFilter);
+}
+
+function renderStore(cat='all'){
+currentFilter=cat;
+let list=products.filter(p=>(cat==='all'||p.category===cat)&&Number(p.stock)>0);
+document.getElementById('storeCount').textContent=list.length+' उपलब्ध प्रोडक्ट';
+document.getElementById('productGrid').innerHTML=list.map(p=>`
+<article class="product">
+<div class="pic">${p.image_url?`<img src="${esc(p.image_url)}" alt="">`:p.emoji||'🛍️'}</div>
+<div class="pbody"><h3>${esc(p.name)}</h3>
+<div class="muted">${esc(p.description||p.category)}</div>
+<div class="price">₹${Number(p.price)}</div>
+<div class="stock">स्टॉक: ${p.stock}</div>
+<button class="btn" onclick="addCart('${p.id}')">कार्ट में जोड़ें</button>
+</div></article>`).join('')||'<p class="muted">इस कैटेगरी में अभी प्रोडक्ट उपलब्ध नहीं हैं।</p>';
+}
+
+function setFilter(c,el){
+document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));
+el.classList.add('active');renderStore(c);
+}
+
+function addCart(id){
+let p=products.find(x=>x.id===id);
+if(!p||((cart[id]||0)>=Number(p.stock))){alert('इस प्रोडक्ट का उपलब्ध स्टॉक पूरा हो गया।');return}
+cart[id]=(cart[id]||0)+1;updateCart();
+}
+
+function updateCart(){
+let n=Object.values(cart).reduce((a,b)=>a+b,0);
+let t=products.reduce((s,p)=>s+Number(p.price)*(cart[p.id]||0),0);
+document.getElementById('cartLabel').textContent='कार्ट: '+n+' आइटम';
+document.getElementById('cartAmount').textContent='कुल ₹'+t;
+}
+
+function checkout(){
+if(!Object.keys(cart).length){alert('पहले प्रोडक्ट चुनें।');return}
+document.getElementById('orderSummary').innerText=products.filter(p=>cart[p.id]).map(p=>p.name+' × '+cart[p.id]+' = ₹'+p.price*cart[p.id]).join('\n');
+document.getElementById('orderModal').classList.add('show');updateCheckoutTotal();
+}
+
+function updateCheckoutTotal(){
+let subtotal=products.reduce((s,p)=>s+Number(p.price)*(cart[p.id]||0),0);
+let fee=document.getElementById('custArea').value==='local'?LOCAL_SHIPPING:NATIONAL_SHIPPING;
+document.getElementById('checkoutTotal').innerText=`सामान: ₹${subtotal} + डिलीवरी: ₹${fee} = कुल ₹${subtotal+fee}`;
+}
+
+function closeOrder(){document.getElementById('orderModal').classList.remove('show')}
+
+async function sendOrder(){
+let n=document.getElementById('custName').value.trim();
+let ph=document.getElementById('custPhone').value.trim();
+let ad=document.getElementById('custAddress').value.trim();
+if(!n||!/^[0-9]{10}$/.test(ph)||!ad){alert('नाम, सही 10 अंकों का मोबाइल और पूरा पता भरें।');return}
+let selected=products.filter(p=>cart[p.id]);
+if(!selected.length){alert('कार्ट खाली है।');return}
+const area=document.getElementById('custArea').value;
+const payment=document.getElementById('custPayment').value;
+const payload={customer_name:n,customer_phone:ph,customer_address:ad,delivery_area:area,payment_method:payment,items:selected.map(p=>({product_id:p.id,quantity:cart[p.id]}))};
+try{
+const {data,error}=await db.rpc('place_sakhi_order',{payload});
+if(error)throw error;
+const orderNo=data?.order_number||data?.[0]?.order_number||'SF';
+const subtotal=data?.subtotal??selected.reduce((s,p)=>s+Number(p.price)*cart[p.id],0);
+const fee=area==='local'?LOCAL_SHIPPING:NATIONAL_SHIPPING;
+const total=data?.total??subtotal+fee;
+let lines=selected.map(p=>p.name+' × '+cart[p.id]).join(', ');
+let msg=`SAKHI FASHION नया ऑर्डर ${orderNo}\nनाम: ${n}\nमोबाइल: ${ph}\nपता: ${ad}\nक्षेत्र: ${area==='local'?'Bilaspur Local':'National'}\nसामान: ${lines}\nसामान का मूल्य: ₹${subtotal}\nडिलीवरी: ₹${fee}\nकुल: ₹${total}\nपेमेंट: ${payment}\nकृपया ऑर्डर कन्फर्म करें।`;
+closeOrder();cart={};await loadStore();updateCart();
+window.open('https://wa.me/'+WA_NUMBER+'?text='+encodeURIComponent(msg),'_blank');
+alert('ऑर्डर '+orderNo+' ऑनलाइन सेव हो गया।');
+}catch(e){showError(e)}
+}
+
+async function login(){
+let email=document.getElementById('adminEmail').value.trim();
+let password=document.getElementById('adminPass').value;
+if(!email||!password){alert('Email और password भरें।');return}
+try{
+const {data,error}=await db.auth.signInWithPassword({email,password});
+if(error)throw error;
+const {data:admin,error:ae}=await db.from('admin_users').select('user_id').eq('user_id',data.user.id).maybeSingle();
+if(ae)throw ae;
+if(!admin){await db.auth.signOut();throw new Error('यह Auth user अभी admin allow-list में नहीं है।')}
+adminSession=true;
+document.getElementById('loginBox').classList.add('hidden');
+document.getElementById('dashboard').classList.remove('hidden');
+await renderAdmin();
+}catch(e){showError(e)}
+}
+
+async function logout(){
+await db.auth.signOut();adminSession=false;
+document.getElementById('dashboard').classList.add('hidden');
+document.getElementById('loginBox').classList.remove('hidden');
+document.getElementById('adminPass').value='';
+}
+
+async function renderAdmin(){
+const {data:{session}}=await db.auth.getSession();
+if(!session||!adminSession){
+document.getElementById('loginBox').classList.remove('hidden');
+document.getElementById('dashboard').classList.add('hidden');return;
+}
+document.getElementById('loginBox').classList.add('hidden');
+document.getElementById('dashboard').classList.remove('hidden');
+try{
+await loadStore();
+const {data:os,error:oe}=await db.from('orders').select('id,order_number,customer_name,customer_phone,customer_address,delivery_area,payment_method,subtotal,shipping,total,status,tracking_id,created_at,order_items(product_name,quantity,unit_price)').order('created_at',{ascending:false});
+if(oe)throw oe;
+orders=os||[];
+document.getElementById('statProducts').textContent=products.length;
+document.getElementById('statStock').textContent=products.reduce((s,p)=>s+Number(p.stock),0);
+document.getElementById('statOrders').textContent=orders.length;
+renderOrders();
+document.getElementById('adminProducts').innerHTML=products.map(p=>`<tr><td>${p.image_url?`<img class="thumb" src="${esc(p.image_url)}">`:'🛍️'}<br>${esc(p.name)}<br><span class="muted">${esc(p.category)}</span></td><td>₹${p.price}</td><td>${p.stock}</td><td><div class="actions"><button class="btn small alt" onclick="editProduct('${p.id}')">Edit</button><button class="btn small danger" onclick="deleteProduct('${p.id}')">Delete</button></div></td></tr>`).join('')||'<tr><td colspan="4">अभी कोई प्रोडक्ट नहीं है।</td></tr>';
+}catch(e){showError(e)}
+}
