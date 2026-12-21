@@ -221,6 +221,131 @@ await renderAdmin()
 loadStore();
 updateCart();
 showView('store');
+  
+
+// ===== SAKHI FASHION ADMIN FUNCTIONS =====
+
+function renderOrders(){
+  const box=document.getElementById('adminOrders');
+  if(!box)return;
+
+  box.innerHTML=orders.map(o=>`
+    <tr>
+      <td><b>${esc(o.order_number)}</b><br>
+      ${new Date(o.created_at).toLocaleString('en-IN')}<br>
+      ${o.delivery_area}</td>
+      <td>${esc(o.customer_name)}<br>
+      ${esc(o.customer_phone)}<br>
+      ${esc(o.customer_address)}<br>
+      ${(o.order_items||[]).map(x=>esc(x.product_name)+' × '+x.quantity).join(', ')}</td>
+      <td>₹${o.subtotal}<br>डिलीवरी ₹${o.shipping}<br><b>₹${o.total}</b></td>
+      <td>${esc(o.payment_method)}</td>
+      <td>
+        <select onchange="updateOrder('${o.id}','status',this.value)">
+          ${['New','Confirmed','Packed','Shipped','Out for Delivery','Delivered','Cancelled','Returned'].map(s=>`<option value="${s}" ${o.status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+        <input placeholder="Tracking ID" value="${esc(o.tracking_id||'')}"
+          onchange="updateOrder('${o.id}','tracking_id',this.value)">
+      </td>
+      <td><button class="btn small" onclick="shareOrder('${o.id}')">WhatsApp</button></td>
+    </tr>
+  `).join('') || '<tr><td colspan="6">अभी कोई ऑर्डर नहीं है।</td></tr>';
+}
+
+async function updateOrder(id,field,value){
+  try{
+    const col=field==='tracking_id'?'tracking_id':'status';
+    const {error}=await db.from('orders').update({[col]:value}).eq('id',id);
+    if(error)throw error;
+    await renderAdmin();
+    alert('ऑर्डर अपडेट हो गया।');
+  }catch(e){showError(e)}
+}
+
+function shareOrder(id){
+  const o=orders.find(x=>x.id===id);
+  if(!o)return;
+  const msg=`Sakhi Fashion Order ${o.order_number}
+नाम: ${o.customer_name}
+मोबाइल: ${o.customer_phone}
+Status: ${o.status}
+Tracking: ${o.tracking_id||'अभी उपलब्ध नहीं'}`;
+  window.open('https://wa.me/91'+o.customer_phone+'?text='+encodeURIComponent(msg),'_blank');
+}
+
+async function saveProduct(){
+  const name=document.getElementById('pName').value.trim();
+  const category=document.getElementById('pCategory').value;
+  const price=Number(document.getElementById('pPrice').value);
+  const stock=Number(document.getElementById('pStock').value);
+  const description=document.getElementById('pDesc').value.trim();
+  const image_url=document.getElementById('pImage').value.trim();
+  const editId=document.getElementById('editId').value;
+
+  if(!name||price<=0||stock<0||!Number.isFinite(price)||!Number.isInteger(stock)){
+    alert('नाम, सही कीमत और स्टॉक भरें।');
+    return;
+  }
+
+  const cat=categories.find(c=>c.name===category);
+  if(!cat){alert('कैटेगरी नहीं मिली।');return;}
+
+  const record={
+    name,category_id:cat.id,price,stock,
+    description,image_url,is_active:true,
+    updated_at:new Date().toISOString()
+  };
+
+  try{
+    let result;
+    if(editId){
+      result=await db.from('products').update(record).eq('id',editId);
+    }else{
+      result=await db.from('products').insert(record);
+    }
+    if(result.error)throw result.error;
+    alert('प्रोडक्ट सफलतापूर्वक सेव हो गया।');
+    resetForm();
+    await renderAdmin();
+  }catch(e){showError(e)}
+}
+
+function resetForm(){
+  document.getElementById('editId').value='';
+  document.getElementById('pName').value='';
+  document.getElementById('pPrice').value='';
+  document.getElementById('pStock').value='';
+  document.getElementById('pDesc').value='';
+  document.getElementById('pImage').value='';
+  document.getElementById('formTitle').textContent='＋ नया प्रोडक्ट जोड़ें';
+}
+
+function editProduct(id){
+  const p=products.find(x=>x.id===id);
+  if(!p)return;
+  document.getElementById('editId').value=p.id;
+  document.getElementById('pName').value=p.name;
+  document.getElementById('pCategory').value=p.category;
+  document.getElementById('pPrice').value=p.price;
+  document.getElementById('pStock').value=p.stock;
+  document.getElementById('pDesc').value=p.description||'';
+  document.getElementById('pImage').value=p.image_url||'';
+  document.getElementById('formTitle').textContent='प्रोडक्ट एडिट करें';
+  document.getElementById('adminView').scrollIntoView({behavior:'smooth'});
+}
+
+async function deleteProduct(id){
+  if(!confirm('क्या आप यह प्रोडक्ट हटाना चाहते हैं?'))return;
+  try{
+    const {error}=await db.from('products')
+      .update({is_active:false}).eq('id',id);
+    if(error)throw error;
+    alert('प्रोडक्ट हटा दिया गया।');
+    await renderAdmin();
+  }catch(e){showError(e)}
+}
+
+// ===== END ADMIN FUNCTIONS =====
 
 </script>
 </body>
