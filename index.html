@@ -34,7 +34,19 @@ footer{padding:25px 4%;background:#351326;color:#f4dce7;margin-top:25px;font-siz
 <div class="row"><div><h2>Admin Dashboard</h2><div class="muted">प्रोडक्ट, कीमत और स्टॉक मैनेज करें</div></div><button class="btn alt" onclick="logout()">Logout</button></div>
 <div id="loginBox" class="panel login"><h3>🔐 Admin Login</h3><div class="field"><label>Admin Email</label><input type="email" id="adminEmail" value="vrnsingh26@gmail.com" placeholder="Admin email"></div><div class="field"><label>पासवर्ड</label><input type="password" id="adminPass" placeholder="Supabase Auth password"></div><button class="btn" onclick="login()">Secure Login करें</button><button class="btn alt" style="width:100%;margin-top:10px" onclick="sendPasswordReset()">Forgot Password?</button>
   <div class="muted" style="margin-top:10px">Admin login Supabase Authentication से सुरक्षित रहेगा।</div></div>
-<div id="dashboard" class="hidden">
+<div id="recoveryBox" class="panel login hidden">
+  <h3>🔐 नया Admin Password बनाएं</h3>
+  <div class="field">
+    <label>नया पासवर्ड</label>
+    <input type="password" id="newAdminPass" placeholder="कम से कम 8 अक्षर">
+  </div>
+  <div class="field">
+    <label>पासवर्ड दोबारा लिखें</label>
+    <input type="password" id="confirmAdminPass" placeholder="दोबारा पासवर्ड लिखें">
+  </div>
+  <button class="btn" style="width:100%" onclick="saveNewPassword()">नया पासवर्ड सेव करें</button>
+</div>
+  <div id="dashboard" class="hidden">
 <div class="cards"><div class="stat">कुल प्रोडक्ट<b id="statProducts">0</b></div><div class="stat">कुल स्टॉक<b id="statStock">0</b></div><div class="stat">कुल ऑर्डर<b id="statOrders">0</b></div></div>
 <section class="panel" style="margin-top:16px"><h3>🚚 Delivery & Orders</h3><p class="muted">Local Bilaspur: ₹30 प्रति ऑर्डर • बाकी भारत: ₹99 Flat Shipping • COD और Online दोनों</p><div style="overflow-x:auto"><table><thead><tr><th>ऑर्डर</th><th>ग्राहक</th><th>कुल</th><th>पेमेंट</th><th>डिलीवरी स्टेटस / ट्रैकिंग</th><th>एक्शन</th></tr></thead><tbody id="adminOrders"></tbody></table></div><div class="notice">डेमो में ऑर्डर इसी ब्राउज़र के local storage में सेव होते हैं। दूसरे मोबाइल से आए वास्तविक ग्राहक ऑर्डर देखने के लिए Cloud Backend जरूरी है।</div></section>
 <div class="admin-grid"><section class="panel"><h3 id="formTitle">＋ नया प्रोडक्ट जोड़ें</h3><input type="hidden" id="editId"><div class="field"><label>प्रोडक्ट का नाम *</label><input id="pName" placeholder="जैसे प्रिंटेड साड़ी"></div><div class="field"><label>कैटेगरी *</label><select id="pCategory"><option>साड़ी</option><option>सलवार सूट</option><option>अंडरगारमेंट्स</option></select></div><div class="field"><label>कीमत (₹) *</label><input id="pPrice" type="number" min="1" placeholder="699"></div><div class="field"><label>स्टॉक की मात्रा *</label><input id="pStock" type="number" min="0" placeholder="5"></div><div class="field"><label>साइज / विवरण</label><input id="pDesc" placeholder="जैसे Free size, cotton"></div><div class="field"><label>प्रोडक्ट फोटो</label><input id="pImage" type="url" placeholder="https://... image URL (optional)"><div class="muted">प्रोडक्ट फोटो का सार्वजनिक image URL डालें।</div></div><div class="row"><button class="btn" onclick="saveProduct()">Save Product</button><button class="btn alt" onclick="resetForm()">Clear</button></div></section>
