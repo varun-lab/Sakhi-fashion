@@ -111,7 +111,20 @@ footer{padding:25px 4%;background:#351326;color:#f4dce7;margin-top:25px;font-siz
 <body>
 <header><div><div class="brand">SAKHI <span>FASHION</span></div><div class="sub">आपकी पसंद • आपके बजट में</div></div><nav><button class="tab active" id="storeTab" onclick="showView('store')">Customer Store</button><button class="tab" id="adminTab" onclick="showView('admin')">Admin Panel</button></nav></header>
 <main id="storeView">
-<section class="hero"><div><h1>हर दिन थोड़ा और खूबसूरत 🌺</h1><p>साड़ियां, सलवार सूट और महिलाओं के जरूरी इनरवियर।<br>अपनी पसंद चुनें और आसानी से ऑर्डर करें।</p></div><div class="art">🛍️👗</div></section>
+<section class="hero-premium">
+  <div class="hero-content">
+    <span class="hero-tag">SAKHI FASHION COLLECTION</span>
+    <h1>हर अंदाज़ में<br>खूबसूरती 🌸</h1>
+    <p>प्रीमियम साड़ियां, खूबसूरत सलवार सूट और आपकी पसंद का फैशन।</p>
+    <button class="hero-shop" onclick="document.querySelector('.section').scrollIntoView({behavior:'smooth'})">
+      SHOP NOW →
+    </button>
+  </div>
+  <div class="hero-photo">
+    <img src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=800" alt="Indian Saree Fashion">
+  </div>
+</section>
+
 <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:18px 0;color:#8f315c;font-size:13px;font-weight:700"><span>✦ चुनिंदा कलेक्शन</span><span>•</span><span>✦ बजट में खूबसूरती</span><span>•</span><span>✦ आसान ऑर्डर</span></div>
 <section class="section"><div class="row"><div><h2>हमारा कलेक्शन</h2><div class="muted">नीचे प्रोडक्ट Admin Panel से जोड़े या बदले जा सकते हैं।</div></div><div class="muted" id="storeCount"></div></div>
 <div class="filters"><button class="filter active" onclick="setFilter('all',this)">सभी</button><button class="filter" onclick="setFilter('साड़ी',this)">साड़ी</button><button class="filter" onclick="setFilter('सलवार सूट',this)">सलवार सूट</button><button class="filter" onclick="setFilter('अंडरगारमेंट्स',this)">अंडरगारमेंट्स</button></div><div class="products" id="productGrid"></div></section>
