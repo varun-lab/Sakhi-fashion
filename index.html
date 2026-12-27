@@ -21,6 +21,92 @@ footer{padding:25px 4%;background:#351326;color:#f4dce7;margin-top:25px;font-siz
 .hidden{display:none!important}
 @media(max-width:850px){.products{grid-template-columns:repeat(2,1fr)}.admin-grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}}
 @media(max-width:420px){.products{gap:9px}.pic{height:120px}.pbody{padding:9px}.pbody h3{font-size:13px}.cards{grid-template-columns:1fr 1fr}.hero{padding:20px}.hero .art{font-size:45px}}
+
+/* SAKHI FASHION PREMIUM HOMEPAGE */
+
+.hero-premium {
+  position: relative;
+  min-height: 390px;
+  padding: 35px;
+  border-radius: 24px;
+  overflow: hidden;
+  background: linear-gradient(115deg,#48112e,#94164e 65%,#d69b60);
+  display: grid;
+  grid-template-columns: 1.1fr .9fr;
+  align-items: center;
+  gap: 20px;
+  color: white;
+}
+
+.hero-content { position: relative; z-index: 1; }
+
+.hero-tag {
+  display: inline-block;
+  padding: 8px 14px;
+  border: 1px solid #f5d18c;
+  border-radius: 30px;
+  color: #ffe0a0;
+  font-size: 12px;
+  letter-spacing: 1px;
+  margin-bottom: 18px;
+}
+
+.hero-premium h1 {
+  font-size: clamp(30px,5vw,52px);
+  line-height: 1.2;
+  margin: 0 0 15px;
+  color: #fff3df;
+}
+
+.hero-premium p {
+  color: #ffe0ed;
+  line-height: 1.8;
+  margin-bottom: 22px;
+}
+
+.hero-shop {
+  display: inline-block;
+  background: linear-gradient(100deg,#f5ce82,#e5a94d);
+  color: #48112e;
+  padding: 13px 25px;
+  border-radius: 30px;
+  font-weight: 900;
+  border: 0;
+  cursor: pointer;
+}
+
+.hero-photo {
+  height: 320px;
+  border-radius: 150px 150px 20px 20px;
+  background: linear-gradient(145deg,#f9d9e5,#d6a34a);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 4px solid #f3d08e;
+}
+
+.hero-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero-placeholder { font-size: 100px; }
+
+@media(max-width:600px) {
+  .hero-premium {
+    grid-template-columns: 1fr;
+    padding: 24px;
+    text-align: center;
+  }
+  .hero-photo {
+    height: 260px;
+    max-width: 280px;
+    width: 100%;
+    margin: auto;
+  }
+}
+
 </style></head>
 <body>
 <header><div><div class="brand">SAKHI <span>FASHION</span></div><div class="sub">आपकी पसंद • आपके बजट में</div></div><nav><button class="tab active" id="storeTab" onclick="showView('store')">Customer Store</button><button class="tab" id="adminTab" onclick="showView('admin')">Admin Panel</button></nav></header>
